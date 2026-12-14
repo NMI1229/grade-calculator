@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grade calculator</title>
-<meta name="claude:search" content="A university grade calculator. Type your marks for the final exam (50), mid exam (25), two homeworks (5 each), tutorials (10) and attendance (5) and it adds them out of 100 and shows your letter grade from A+ to F, circled in red pen. Leave parts empty to see the best grade you can still reach and how many marks you need for each grade. Also called a GPA or course mark calculator.">
+<meta name="claude:search" content="A grade calculator for any subject. Set up each subject's parts, such as exams, homework and attendance, with their total marks, then type your marks to see your total, percentage and letter grade from A+ to F, circled in red pen. Leave parts empty to see the best grade you can still reach and how many marks you need for each grade. Also called a course mark or GPA calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
@@ -20,22 +20,36 @@ h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8p
 header p{margin:0;color:var(--mute);max-width:60ch}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);padding-bottom:48px}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
-h2{font-size:18px;margin:0 0 4px}
+h2{font-size:18px;margin:20px 0 4px}
+.subj{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.subj label,.sn label{font-weight:600}
+select{flex:1 1 160px;height:44px;font:600 16px "Libre Franklin",system-ui,sans-serif;color:var(--ink);background:var(--field);border:2px solid transparent;border-radius:8px;padding:0 10px}
+select:focus{outline:none;border-color:var(--blue)}
+.sn{display:grid;gap:4px;margin-top:12px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row.ed{grid-template-columns:minmax(0,1fr) auto 44px;gap:4px 8px}
 .row label{font-weight:600}
 .in{display:flex;align-items:center;gap:8px;color:var(--mute)}
 .in span{min-width:2.4em}
 input{width:96px;height:44px;font:600 17px "Libre Franklin",system-ui,sans-serif;color:var(--ink);background:var(--field);border:2px solid transparent;border-radius:8px;padding:0 10px;text-align:right}
+input[type=text]{width:100%;text-align:left;font-size:16px}
+.ed input[type=number]{width:72px}
 input:focus{outline:none;border-color:var(--blue)}
 input[aria-invalid=true]{border-color:var(--red)}
 .bar{grid-column:1/-1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
 .err{grid-column:1/-1;margin:0;color:var(--red);font-size:14px}
 .err:empty{display:none}
+.empty{color:var(--mute);margin:16px 0}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
 button{height:44px;padding:0 18px;font:600 16px "Libre Franklin",system-ui,sans-serif;color:var(--ink);background:transparent;border:2px solid var(--line);border-radius:8px;cursor:pointer}
 button:hover{border-color:var(--mute)}
 button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0d1220)}
+button.x{width:44px;padding:0;font-size:18px;color:var(--mute)}
+#del.armed{background:var(--red);border-color:var(--red);color:#fff}
+body:not(.editing) .edonly,body.editing .viewonly{display:none}
 .note{margin:0;color:var(--mute);font-size:14px}
 .sheet{align-self:start;background:var(--paper) repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);border:1px solid var(--line);border-radius:12px;padding:20px 20px 20px clamp(28px,6vw,56px);position:relative;overflow:hidden}
 .sheet::before{content:"";position:absolute;top:0;bottom:0;left:clamp(16px,4vw,40px);border-left:2px solid color-mix(in srgb,var(--red) 45%,transparent)}
@@ -61,14 +75,23 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <body>
 <header>
 <h1>Grade calculator</h1>
-<p>Type your mark for each part. Leave a part empty if you don't have it yet, and you'll see what you still need for each grade.</p>
+<p>Pick a subject and type your mark for each part. Use <b>Edit parts</b> to set up a subject's own exams, homework and totals. Leave a part empty if you don't have it yet, and you'll see what you still need for each grade.</p>
 </header>
 <main>
 <section aria-labelledby="mh">
-<h2 id="mh">Your marks</h2>
+<div class="subj">
+<label for="subj">Subject</label>
+<select id="subj"></select>
+<button type="button" id="new">New subject</button>
+</div>
+<div class="sn edonly"><label for="sname">Subject name</label><input id="sname" type="text" autocomplete="off"></div>
+<h2 id="mh">Parts and marks</h2>
 <div id="marks"></div>
 <div class="tools">
-<button type="button" id="clear">Clear all</button>
+<button type="button" id="add" class="edonly">Add part</button>
+<button type="button" id="edit" class="main" aria-pressed="false">Edit parts</button>
+<button type="button" id="clear" class="viewonly">Clear marks</button>
+<button type="button" id="del" class="edonly">Delete subject</button>
 <p class="note" id="note">These are example marks. Replace them with yours.</p>
 </div>
 </section>
@@ -76,7 +99,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <h2 id="rh" class="sr">Result</h2>
 <div class="top">
 <div>
-<div class="total" id="total">0 <small>/ 100</small></div>
+<div class="total" id="total"></div>
 <p class="cap" id="tcap"></p>
 </div>
 <div class="mark">
@@ -89,58 +112,119 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </main>
 <script>
 {
-const parts=[["final","Final exam",50],["mid","Mid exam",25],["hw1","Homework 1",5],["hw2","Homework 2",5],["tut","Tutorials",10],["att","Attendance",5]];
 const scale=[[95,"A+"],[90,"A"],[85,"B+"],[80,"B"],[75,"C+"],[70,"C"],[65,"D+"],[60,"D"],[0,"F"]];
-const example={mid:"21",hw1:"4.5",hw2:"5",tut:"9",att:"5"};
-const key="grade-calc-v1";
+const def=[["Final exam",50],["Mid exam",25],["Homework 1",5],["Homework 2",5],["Tutorials",10],["Attendance",5]];
+const KEY="grade-calc-v2";
 const $=id=>document.getElementById(id);
-const letter=t=>scale.find(([m])=>t>=m)[1];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const fmt=n=>String(Math.round(n*100)/100);
-const range=i=>i===0?"95–100":`${scale[i][0]}–${scale[i-1][0]-1}`;
+const letter=p=>scale.find(([m])=>p>=m)[1];
+const range=i=>i===0?"95–100":scale[i][1]==="F"?"0–59":`${scale[i][0]}–${scale[i-1][0]-1}`;
 
-$("marks").innerHTML=parts.map(([id,name,max])=>`<div class="row"><label for="${id}">${name}</label><div class="in"><input id="${id}" type="number" inputmode="decimal" min="0" max="${max}" step="any" placeholder="–"><span>/ ${max}</span></div><div class="bar"><i id="${id}-bar"></i></div><p class="err" id="${id}-err"></p></div>`).join("");
+let st=null,edit=false;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(st?.subjects)||!st.subjects.length){
+  // first visit, or marks saved by the older single-subject version
+  let old=null;try{old=JSON.parse(localStorage.getItem("grade-calc-v1"))}catch(e){}
+  const ids=["final","mid","hw1","hw2","tut","att"],src=old||{mid:"21",hw1:"4.5",hw2:"5",tut:"9",att:"5"};
+  st={cur:0,example:!old,subjects:[{name:"My subject",parts:def.map(([name,max],i)=>({name,max:String(max),mark:String(src[ids[i]]??"")}))}]};
+}
+const sub=()=>st.subjects[st.cur];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
-let saved=null;
-try{saved=JSON.parse(localStorage.getItem(key))}catch(e){}
-const start=saved||example;
-for(const [id] of parts)$(id).value=start[id]??"";
-$("note").hidden=!!saved;
+function render(){
+  if(!(st.cur>=0&&st.cur<st.subjects.length))st.cur=0;
+  const s=sub();
+  $("subj").innerHTML=st.subjects.map((x,i)=>`<option value="${i}"${i===st.cur?" selected":""}>${esc(x.name||"Untitled subject")}</option>`).join("");
+  $("sname").value=s.name;
+  document.body.classList.toggle("editing",edit);
+  $("edit").textContent=edit?"Done":"Edit parts";
+  $("edit").setAttribute("aria-pressed",String(edit));
+  $("del").textContent="Delete subject";$("del").classList.remove("armed");
+  $("del").disabled=st.subjects.length<2;
+  $("note").hidden=!st.example;
+  $("marks").innerHTML=s.parts.map((p,i)=>edit
+    ?`<div class="row ed"><input type="text" data-i="${i}" data-k="name" value="${esc(p.name)}" aria-label="Part ${i+1} name" autocomplete="off"><div class="in">out of <input type="number" data-i="${i}" data-k="max" inputmode="decimal" min="0" step="any" value="${esc(p.max)}" aria-label="${esc(p.name||"Part "+(i+1))} total marks"></div><button type="button" class="x" data-rm="${i}" aria-label="Remove ${esc(p.name||"part "+(i+1))}">✕</button><p class="err" id="e${i}"></p></div>`
+    :`<div class="row"><label for="m${i}">${esc(p.name||"Part "+(i+1))}</label><div class="in"><input id="m${i}" type="number" data-i="${i}" data-k="mark" inputmode="decimal" min="0" step="any" placeholder="–" value="${esc(p.mark)}"><span>/ ${esc(p.max)}</span></div><div class="bar"><i id="b${i}"></i></div><p class="err" id="e${i}"></p></div>`
+  ).join("")||`<p class="empty">This subject has no parts yet. Use Add part to set them up.</p>`;
+  calc();
+}
 
-function update(save){
-  let cur=0,rem=0;const store={};
-  for(const [id,,max] of parts){
-    const el=$(id),raw=el.value.trim(),v=Number(raw);
-    const ok=raw===""||(Number.isFinite(v)&&v>=0&&v<=max)&&!el.validity.badInput;
-    store[id]=raw;
-    el.setAttribute("aria-invalid",String(!ok));
-    $(id+"-err").textContent=ok?"":`Enter a number from 0 to ${max}.`;
-    if(raw===""||!ok){rem+=max;$(id+"-bar").style.width="0"}
-    else{cur+=v;$(id+"-bar").style.width=v/max*100+"%"}
+function calc(){
+  const s=sub();let cur=0,rem=0,tot=0;
+  s.parts.forEach((p,i)=>{
+    const max=Number(p.max),okMax=String(p.max).trim()!==""&&Number.isFinite(max)&&max>0;
+    const raw=String(p.mark).trim(),v=Number(raw);
+    const okMark=raw===""||!okMax||(Number.isFinite(v)&&v>=0&&v<=max);
+    $("e"+i).textContent=!okMax?"Set this part's total marks (more than 0).":okMark?"":`Enter a number from 0 to ${fmt(max)}.`;
+    $("m"+i)?.setAttribute("aria-invalid",String(!okMark));
+    document.querySelector(`[data-i="${i}"][data-k="max"]`)?.setAttribute("aria-invalid",String(!okMax));
+    const b=$("b"+i);if(b)b.style.width="0";
+    if(!okMax)return;
+    tot+=max;
+    if(raw===""||!okMark)rem+=max;
+    else{cur+=v;if(b)b.style.width=v/max*100+"%"}
+  });
+  if(!tot){
+    $("total").innerHTML=`0 <small>/ 0</small>`;
+    $("tcap").textContent="Add parts with their total marks to start";
+    $("grade").textContent="–";$("gcap").textContent="";
+    $("scale").innerHTML="";return;
   }
-  const done=rem===0;
-  const shown=done?letter(cur):letter(cur+rem);
-  $("total").firstChild.textContent=fmt(cur)+" ";
-  $("tcap").textContent=done?"Final total":`So far, with ${fmt(rem)} marks still to come`;
+  const pct=x=>Math.round(x/tot*1e6)/1e4,done=rem===0;
+  const shown=letter(pct(done?cur:cur+rem));
+  $("total").innerHTML=`${fmt(cur)} <small>/ ${fmt(tot)}</small>`;
+  $("tcap").textContent=(done?"Final total":`So far, with ${fmt(rem)} marks still to come`)+(tot===100?"":` · ${fmt(pct(cur))}%`);
   $("grade").textContent=shown;
   $("gcap").textContent=done?"Your grade":"Best you can still get";
   $("scale").innerHTML=scale.map(([min,g],i)=>{
     let note="",cls="";
     if(done){if(g===shown){note="your grade";cls="on"}}
     else if(g!=="F"){
-      const need=min-cur;
+      const need=Math.round((min/100*tot-cur)*100)/100;
       if(need<=0){note="secured";cls="ok"}
       else if(need<=rem)note=`need ${fmt(need)} of ${fmt(rem)}`;
       else note="out of reach";
       if(g===shown)cls="on";
     }
-    return `<li class="${cls}"><b>${g}</b><span>${g==="F"?"0–59":range(i)}</span><em>${note}</em></li>`;
+    return `<li class="${cls}"><b>${g}</b><span>${range(i)}</span><em>${note}</em></li>`;
   }).join("");
-  if(save){try{localStorage.setItem(key,JSON.stringify(store))}catch(e){}$("note").hidden=true}
 }
 
-$("marks").addEventListener("input",()=>update(true));
-$("clear").addEventListener("click",()=>{for(const [id] of parts)$(id).value="";update(true);$("final").focus()});
-update(false);
+$("marks").addEventListener("input",e=>{
+  const t=e.target,i=+t.dataset.i,k=t.dataset.k;
+  if(!k||!sub().parts[i])return;
+  sub().parts[i][k]=t.value;
+  if(k==="mark"&&st.example){st.example=false;$("note").hidden=true}
+  save();calc();
+});
+$("marks").addEventListener("click",e=>{
+  const rm=e.target.closest("[data-rm]");if(!rm)return;
+  sub().parts.splice(+rm.dataset.rm,1);save();render();$("add").focus();
+});
+$("add").addEventListener("click",()=>{
+  const ps=sub().parts;ps.push({name:`Part ${ps.length+1}`,max:"10",mark:""});
+  save();render();
+  const n=document.querySelector(`[data-i="${ps.length-1}"][data-k="name"]`);n.focus();n.select();
+});
+$("edit").addEventListener("click",()=>{edit=!edit;render()});
+$("clear").addEventListener("click",()=>{sub().parts.forEach(p=>p.mark="");st.example=false;save();render()});
+$("subj").addEventListener("change",e=>{st.cur=+e.target.value;save();render()});
+$("new").addEventListener("click",()=>{
+  // start from the current subject's parts, since most subjects at one university share a scheme
+  st.subjects.push({name:`Subject ${st.subjects.length+1}`,parts:sub().parts.map(p=>({name:p.name,max:p.max,mark:""}))});
+  st.cur=st.subjects.length-1;st.example=false;edit=true;save();render();
+  $("sname").focus();$("sname").select();
+});
+$("sname").addEventListener("input",e=>{
+  sub().name=e.target.value;$("subj").options[st.cur].textContent=e.target.value||"Untitled subject";save();
+});
+$("del").addEventListener("click",()=>{
+  const d=$("del");
+  if(!d.classList.contains("armed")){d.classList.add("armed");d.textContent=`Delete “${sub().name||"Untitled subject"}”? Tap again`;return}
+  st.subjects.splice(st.cur,1);st.cur=Math.max(0,st.cur-1);save();render();
+});
+render();
 }
 </script>
 </body>
