@@ -7,7 +7,7 @@ Type your marks and it shows your total, percentage and letter grade.
 Leave a part empty to see the best grade you can still get and what you need for each grade.
 Your subjects and marks are saved in your own browser only.
 
-New subjects start from this default setup:
+It starts with this setup, and a new subject copies the parts of the subject you are on:
 
 | Part | Marks |
 |---|---|
